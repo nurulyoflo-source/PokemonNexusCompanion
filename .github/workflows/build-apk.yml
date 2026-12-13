@@ -34,8 +34,6 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          packages: ''
 
       - name: Install Android SDK packages
         run: |
@@ -47,6 +45,25 @@ jobs:
           curl -L https://services.gradle.org/distributions/gradle-8.9-bin.zip -o gradle.zip
           unzip -q gradle.zip
           echo "$PWD/gradle-8.9/bin" >> "$GITHUB_PATH"
+
+      - name: Fix JVM target compatibility
+        run: |
+          APP_GRADLE="source/PokemonNexusCompanion/app/build.gradle.kts"
+          if [ ! -f "$APP_GRADLE" ]; then
+            echo "App Gradle file not found"
+            exit 1
+          fi
+          cat >> "$APP_GRADLE" <<'EOF'
+
+          tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach {
+              sourceCompatibility = "17"
+              targetCompatibility = "17"
+          }
+
+          tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+              kotlinOptions.jvmTarget = "17"
+          }
+          EOF
 
       - name: Build APK
         run: |
